@@ -97,7 +97,20 @@
 
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+/* ── Le moins d'animations possible (choix de Gabriel, 3 décembre 2026) ──
+   Défilement instantané vers les sections, aucune transition ni animation dans
+   les pages. Deux exceptions : l'animation d'attente et l'arrivée du résultat
+   (.ch, .ch-arrivee, .ch-bloc de chargement.css ; .chargement et
+   .carte-resultat du radar de « Trouver le district »), et le titre dans la
+   barre (.brand-texte, titre-barre.css). !important parce que hybride.css et
+   les feuilles des sites sont chargés après cette feuille. */
+html { scroll-behavior: auto !important; }
+:where(*:not(.ch, .ch *, .ch-arrivee, .ch-bloc, .chargement, .chargement *, .carte-resultat, .carte-resultat *, .brand-texte)),
+:where(*:not(.ch, .ch *, .ch-arrivee, .ch-bloc, .chargement, .chargement *, .carte-resultat, .carte-resultat *, .brand-texte))::before,
+:where(*:not(.ch, .ch *, .ch-arrivee, .ch-bloc, .chargement, .chargement *, .carte-resultat, .carte-resultat *, .brand-texte))::after {
+  transition: none !important;
+  animation: none !important;
+}
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
