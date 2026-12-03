@@ -225,7 +225,7 @@ nav.main-nav a:hover { background: var(--surface-2); color: var(--text-primary);
 
 /* ---------- Sections ---------- */
 section.panel {
-  padding: 52px 0;
+  padding: 76px 0;
   border-bottom: 1px solid var(--border);
 }
 section.panel:last-of-type { border-bottom: none; }
@@ -477,7 +477,7 @@ code.inline {
   .kpi-card { padding: 14px 16px; }
   .kpi-card .kpi-value { font-size: 23px; flex-wrap: wrap; }
 
-  section.panel { padding: 36px 0; }
+  section.panel { padding: 52px 0; }
   .section-head { gap: 10px; margin-bottom: 16px; }
   .section-head h2 { font-size: 20px; }
   .section-head .section-intro { font-size: 14.5px; }
