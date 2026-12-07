@@ -1,26 +1,4 @@
-/* ═══════════════════════════════════════════════════════════════════════════
-   Style « dashboard détaillé » (hybride) — référence pour les portails de
-   données denses (voir ~/Developer/DESIGN-PAGES.md, style D).
-
-   Entre l'ancien style sobre d'artm-data et le style verre de
-   compteurvelo.com :
-   - garde : fond neutre chaud, barre du haut pleine largeur, cartes presque
-     opaques, chiffres en noir, rayons modérés, aucune animation ;
-   - prend du verre : accent vert, trait vert sous le titre, barre verte
-     sur les KPI, léger verre dépoli, boutons pilules ;
-   - sobriété (21 novembre 2026) : police IBM Plex Sans au lieu d'Inter,
-     fond uni, plus de pastille devant les titres de section.
-
-   Chargé APRÈS style.css (qui porte la mise en page et les couleurs de
-   séries). --surface-1 reste OPAQUE : fond des infobulles des graphiques.
-   Mode sombre : suit l'appareil uniquement (pas de bouton de thème).
-   ═══════════════════════════════════════════════════════════════════════════ */
-/* ── Style D « dashboard détaillé » : bloc commun (outils/communs/hybride.css) ──
-   Identique dans artm-data, dechets-montreal, outils-cabinet et panneau-admin,
-   vérifié par le hook (outils/verifier_communs.py). Ne pas le modifier ici :
-   changer le modèle, puis le recopier dans chaque site. Les règles propres à
-   un site vont juste APRÈS ce bloc (elles l'emportent à spécificité égale). */
-@import url("../fonts/plex-sans.css");   /* IBM Plex Sans hébergée sur le site (outils/communs/polices/), depuis le 21 novembre 2026 */
+@import url("../fonts/plex-sans.css");
 
 :root {
   --accent:        #1DB860;
@@ -39,10 +17,10 @@
   --mesh-2: rgba(41,171,226,.08);
   --mesh-3: rgba(139,92,246,.05);
 
-  --surface-1: #fcfcfb;                /* opaque : infobulles */
+  --surface-1: #fcfcfb;
   --surface-2: rgba(242,241,237,.8);
   --page-plane: transparent;
-  --text-muted: #6f6e69;               /* un peu plus foncé que l'ancien, pour le contraste */
+  --text-muted: #6f6e69;
   --radius-lg: 16px;
   --radius-md: 12px;
   --shadow-card: 0 1px 2px rgba(11,11,11,.04), 0 6px 20px -8px rgba(11,11,11,.10), var(--card-inner);
@@ -68,7 +46,6 @@
     --shadow-card: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -10px rgba(0,0,0,.5), var(--card-inner);
   }
 }
-/* Thème sombre forcé (futur bouton de thème : <html data-theme="dark">), mêmes règles que ci-dessus. */
   :root:not(.print-light):where([data-theme="dark"]) {
     --accent-strong: #3ddc84;
     --accent-soft:   rgba(29,184,96,.18);
@@ -88,13 +65,9 @@
     --shadow-card: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -10px rgba(0,0,0,.5), var(--card-inner);
   }
 
-
-/* ── Base : fond neutre uni (sobriété, 21 novembre 2026 : plus de taches de couleur) ── */
 html { background: var(--page); }
 body {
   font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  /* Pas de 'tnum' sur le texte courant : chiffres tabulaires là où ils
-     comptent (KPI, tableaux, graphiques), avec font-variant-numeric. */
   font-feature-settings: normal;
   background: var(--page);
 }
@@ -102,7 +75,6 @@ body {
 a { color: var(--accent-strong); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* ── Barre du haut : pleine largeur comme avant, en verre léger ──────────── */
 header.site-header {
   background: var(--header-bg);
   -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px);
@@ -114,7 +86,6 @@ nav.main-nav { gap: 0; }
   nav.main-nav a { padding: 6px 9px; }
 }
 nav.main-nav a:hover { background: var(--accent-soft); color: var(--text-primary); }
-/* Lien vers gabfortin.com en haut à droite (photo + nom), comme compteurvelo */
 .topbar-profile {
   display: flex; align-items: center; gap: 8px; flex-shrink: 0;
   padding: 3px 3px 3px 12px; border-radius: 999px;
@@ -124,9 +95,6 @@ nav.main-nav a:hover { background: var(--accent-soft); color: var(--text-primary
   transition: color .2s, border-color .2s;
 }
 .topbar-profile:hover { color: var(--text-primary); border-color: var(--accent); }
-/* Barre épurée : la photo seule sert de lien, le texte « gabfortin.com » reste
-   lu par les lecteurs d'écran ; menu de 5 liens au plus (DESIGN-PAGES.md) ;
-   sous 1200 px, le sous-titre de la marque disparaît aussi. */
 .topbar-profile { padding: 2px; }
 .topbar-profile-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 1200px) { .brand small { display: none; } }
@@ -135,7 +103,6 @@ nav.main-nav a:hover { background: var(--accent-soft); color: var(--text-primary
   box-shadow: 0 0 0 2px var(--surface-1);
 }
 
-/* ── Titres : sobres, avec la touche verte (trait sous le grand titre) ───── */
 .hero h1 { font-weight: 800; letter-spacing: -.03em; }
 .hero h1::after {
   content: ""; display: block; width: 56px; height: 4px; margin-top: 16px;
@@ -145,7 +112,6 @@ nav.main-nav a:hover { background: var(--accent-soft); color: var(--text-primary
 .eyebrow { color: var(--accent-strong); }
 .section-head h2 { display: flex; align-items: center; gap: 10px; letter-spacing: -.015em; }
 
-/* ── Cartes : presque opaques, verre léger ───────────────────────────────── */
 .card, .kpi-card {
   background: var(--card-bg);
   -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
@@ -161,7 +127,6 @@ nav.main-nav a:hover { background: var(--accent-soft); color: var(--text-primary
 .callout { background: var(--card-bg); border-color: var(--card-border); }
 .stat-strip .stat { border-left-color: var(--accent); }
 
-/* ── Contrôles : pilules ─────────────────────────────────────────────────── */
 .table-toggle {
   border-radius: 999px; padding: 6px 12px;
   background: var(--control-bg); border-color: var(--card-border);
@@ -169,17 +134,14 @@ nav.main-nav a:hover { background: var(--accent-soft); color: var(--text-primary
 }
 .table-toggle:hover { border-color: var(--accent); color: var(--accent-strong); }
 
-/* ── Pied de page ────────────────────────────────────────────────────────── */
 footer.site-footer a { color: var(--text-secondary); }
 footer.site-footer a:hover { color: var(--accent-strong); }
 
-/* ── Utilitaire : texte lu par les lecteurs d'écran seulement ────────────── */
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-/* ── Haut de page : fraîcheur des données ────────────────────── */
 .hero .lede { margin-bottom: 14px; }
 .freshness {
   display: flex; align-items: center; gap: 8px;
@@ -191,17 +153,13 @@ footer.site-footer a:hover { color: var(--accent-strong); }
 }
 .hero .byline { margin-top: 0; }
 
-/* ── KPI : libellé court + note détaillée plus pâle ──────────────────────── */
 .kpi-card .kpi-note { margin-top: 4px; font-size: 12px; line-height: 1.35; color: var(--text-muted); opacity: .85; }
 
-/* ── Menu qui suit la lecture ────────────────────────────────────────────── */
 nav.main-nav a[aria-current="location"] { background: var(--accent-soft); color: var(--accent-strong); }
 
-/* ── Source sous le titre de section (et non poussée à droite) ───────────── */
 .section-head { flex-direction: column; align-items: flex-start; gap: 6px; }
 .section-head .source-tag { order: 2; }
 
-/* ── Lien direct vers une section ────────────────────────────────────────── */
 .anchor-link {
   margin-inline-start: 4px;
   border: 1px solid var(--card-border); background: var(--control-bg);
@@ -212,9 +170,8 @@ nav.main-nav a[aria-current="location"] { background: var(--accent-soft); color:
 .section-head h2:hover .anchor-link, .anchor-link:focus-visible, .anchor-link.copied { opacity: 1; }
 .anchor-link:hover { color: var(--accent-strong); border-color: var(--accent); }
 .anchor-link.copied { color: var(--accent-strong); border-color: var(--accent); }
-@media (hover: none) { .anchor-link { opacity: 1; } }   /* tactile : toujours visible */
+@media (hover: none) { .anchor-link { opacity: 1; } }
 
-/* ── Impression (séance du conseil, rapport) ─────────────────────────────── */
 @media print {
   :root { --page: #fff; --card-bg: #fff; }
   html, body { background: #fff !important; color: #000; }
@@ -228,23 +185,19 @@ nav.main-nav a[aria-current="location"] { background: var(--accent-soft); color:
   section.panel { padding: 18px 0; break-before: auto; }
   .section-head { break-after: avoid; }
   .hero h1::after { background: #000; }
-  .data-table-wrap { display: block !important; }        /* les tableaux de données s'impriment */
+  .data-table-wrap { display: block !important; }
   a { color: #000; text-decoration: underline; }
   .source-tag a::after, .src-name a::after { content: " (" attr(href) ")"; font-size: 10px; word-break: break-all; }
   @page { margin: 14mm; }
 }
-/* ── Fin du bloc commun du style D ── */
 
-/* ── Propre à artm-data (après le bloc commun) ───────────────────────────── */
 body { font-feature-settings: 'cv11', 'ss01', 'tnum'; }
 .central-toggle input { accent-color: var(--accent); }
 
-/* ── Carte : tuiles assombries et contrôles sombres en mode sombre ───────── */
 @media (prefers-color-scheme: dark) {
   :root:not(.print-light):where(:not([data-theme="light"])) .leaflet-bar a, :root:not(.print-light):where(:not([data-theme="light"])) .leaflet-control-layers { background: #1c1d1b !important; color: #f0efec !important; border-color: rgba(255,255,255,.1) !important; }
   :root:not(.print-light):where(:not([data-theme="light"])) .leaflet-control-attribution { background: rgba(28,29,27,.85) !important; color: #9a9991 !important; }
 }
-/* Thème sombre forcé (futur bouton de thème : <html data-theme="dark">), mêmes règles que ci-dessus. */
   :root:not(.print-light):where([data-theme="dark"]) .leaflet-bar a, :root:not(.print-light):where([data-theme="dark"]) .leaflet-control-layers { background: #1c1d1b !important; color: #f0efec !important; border-color: rgba(255,255,255,.1) !important; }
   :root:not(.print-light):where([data-theme="dark"]) .leaflet-control-attribution { background: rgba(28,29,27,.85) !important; color: #9a9991 !important; }
 
@@ -253,14 +206,6 @@ body { font-feature-settings: 'cv11', 'ss01', 'tnum'; }
 
 @media print { .central-toggle, .leaflet-control-container { display: none !important; } }
 
-/* ── Titre dans la barre : apparaît quand le grand titre sort de l'écran ─────
-   js/titre-barre.js pose .titre-en-vue sur la barre tant que le grand titre
-   est visible, puis .titre-anime après le chargement (barre et titre : voir
-   le script). Seul le texte disparaît :
-   l'icône reste en haut à gauche. Sans JS, le titre reste
-   simplement affiché dans la barre. Entrée : dévoilement de gauche à droite,
-   flou → net, léger mouvement vers le haut ; puis le trait vert se dessine
-   dessous, en écho à celui du grand titre. */
 .brand-texte {
   display: inline-block;
   position: relative;
@@ -289,7 +234,6 @@ body { font-feature-settings: 'cv11', 'ss01', 'tnum'; }
   opacity: 0;
   visibility: hidden;
 }
-/* En sortie : tout repart en même temps, et visibility attend la fin. */
 .titre-anime.titre-en-vue .brand-texte {
   transition:
     clip-path .35s ease-in,
@@ -310,34 +254,22 @@ body { font-feature-settings: 'cv11', 'ss01', 'tnum'; }
   .titre-en-vue .brand-texte { opacity: 1; visibility: visible; clip-path: none; transform: none; filter: none; }
 }
 
-/* Couleurs du bouton « i » et de la modale « À propos » (bloc commun ci-dessous) */
 :root {
   --gf-info-1: #1DB860; --gf-info-2: #129a4c; --gf-info-trait: var(--accent-strong);
   --gf-info-fond: var(--surface-1); --gf-info-bordure: var(--card-border);
   --gf-info-rayon: var(--radius-lg); --gf-info-fermer: var(--surface-2);
   --gf-info-titre: var(--text-primary); --gf-info-texte: var(--text-secondary); --gf-info-lien: var(--accent-strong);
 }
-/* Barre en trois zones, comme compteurvelo.com : marque à gauche, menu centré,
-   groupe « Faire un don » + « i » + photo collé à droite (8 px entre chacun).
-   Les deux côtés prennent la même largeur pour que le menu reste au centre. */
 .site-header .brand, .site-header .topbar-droite { flex: 1 1 0; }
 .topbar-droite { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 @media (max-width: 760px) { .site-header .brand { flex: 1 1 auto; } }
 
-/* ── Bouton « i » + modale « À propos » ──────────────────────────────────────
-   Version sobre (novembre 2026), la même que sur les cartes
-   (MAP-DESIGN-SYSTEM.md) : cercle à contour de 1,5 px, fond transparent, sans
-   dégradé, ombre, pulsation ni grossissement ; teinte légère au survol.
-   Bloc identique dans tous les sites hors cartes ; seules les variables
-   --gf-info-* (définies juste au-dessus) changent d'un site à l'autre.
-   --gf-info-trait : couleur du contour et du « i » (repli : --gf-info-2) ;
-   la faire suivre le mode sombre. Script : apropos.js. */
 .gf-info-btn {
   position: relative;
   display: flex; align-items: center; justify-content: center;
   width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
   padding: 0;
-  border: 1.5px solid currentColor;   /* même épaisseur que « Me soutenir » (don.js) */
+  border: 1.5px solid currentColor;
   background: transparent;
   color: var(--gf-info-trait, var(--gf-info-2)); cursor: pointer;
   transition: background-color .2s ease;
@@ -396,6 +328,5 @@ body { font-feature-settings: 'cv11', 'ss01', 'tnum'; }
 }
 @media print { .gf-info-btn, .gf-info-overlay { display: none !important; } }
 
-/* Bas de page en trois lignes : données, indépendance, signature et version (DESIGN-PAGES.md) */
 footer.site-footer p { margin: 0; }
 footer.site-footer p + p { margin-top: 6px; }

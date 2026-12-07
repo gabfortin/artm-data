@@ -1,11 +1,5 @@
 "use strict";
 
-/* ===========================================================================
-   Utilitaires généraux
-   minus, fr, fetchJSON, cssVar, el et initNavEnhancements sont dans
-   js/style-d.js (modèle commun outils/communs/style-d.js), chargé avant.
-   =========================================================================== */
-
 function frFormatter(options) {
   const f = new Intl.NumberFormat("fr-CA", options);
   return { format: (v) => minus(f.format(v)) };
@@ -13,7 +7,6 @@ function frFormatter(options) {
 const fmtInt = frFormatter();
 const fmtDec1 = frFormatter({ maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const fmtMoney = frFormatter({ style: "currency", currency: "CAD" });
-/* Graduations et infobulles des graphiques en français (« 1 000 », « 0,5 »). */
 if (window.Chart) Chart.defaults.locale = "fr-CA";
 
 function monthKey(annee, mois) {
@@ -23,8 +16,6 @@ function monthKey(annee, mois) {
 const narrowQuery = window.matchMedia("(max-width: 600px)");
 function isNarrow() { return narrowQuery.matches; }
 
-// Sur mobile, les noms d'arrondissements (ex. « Villeray–Saint-Michel–Parc-Extension »)
-// sont coupés sur plusieurs lignes plutôt que tronqués par l'axe du graphique.
 function boroughLabel(name, maxLen = 22) {
   if (!isNarrow()) return name;
   const parts = name.split(/(?<=–)|(?<= )/);
@@ -37,33 +28,18 @@ function boroughLabel(name, maxLen = 22) {
   return lines.map((l) => l.trim());
 }
 
-/* ===========================================================================
-   Thème clair/sombre — sélectionné, pas un simple miroir du système
-   =========================================================================== */
-
 const redrawCallbacks = [];
 function registerRedraw(fn) { redrawCallbacks.push(fn); }
 
-
 function initTheme() {
-  // Le thème suit l'appareil (prefers-color-scheme), sans bouton : les
-  // graphiques lisent leurs couleurs dans le CSS, on les redessine si
-  // l'appareil change de thème pendant la visite.
   const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
   const redraw = () => { for (const fn of redrawCallbacks) fn(); };
   if (darkQuery.addEventListener) darkQuery.addEventListener("change", redraw);
   else if (darkQuery.addListener) darkQuery.addListener(redraw);
-  // Impression : toujours en clair (papier blanc), graphiques redessinés.
   window.addEventListener("beforeprint", () => { document.documentElement.classList.add("print-light"); redraw(); });
   window.addEventListener("afterprint", () => { document.documentElement.classList.remove("print-light"); redraw(); });
-  // Les étiquettes et graduations dépendent de la largeur : on redessine au
-  // passage du seuil mobile (rotation d'un téléphone, redimensionnement).
   narrowQuery.addEventListener("change", () => { for (const fn of redrawCallbacks) fn(); });
 }
-
-/* ===========================================================================
-   Tableaux accessibles (repli pour chaque graphique)
-   =========================================================================== */
 
 function renderTable(containerId, headers, rows) {
   const wrap = document.getElementById(containerId);
@@ -85,10 +61,6 @@ function wireTableToggles() {
     });
   });
 }
-
-/* ===========================================================================
-   1) Parts modales
-   =========================================================================== */
 
 async function initPartsModales(d) {
   const rows = d.pointe_matin_territoire_artm;
@@ -171,7 +143,6 @@ async function initPartsModales(d) {
     ]));
   }
 
-  // Trips vs distance (2023, 24h)
   const dTrips = d.parts_24h_par_nombre_deplacements["2023"];
   const dDist = d.parts_24h_par_distance_parcourue["2023"];
   const ctx2 = document.getElementById("chart-trips-vs-distance");
@@ -196,7 +167,6 @@ async function initPartsModales(d) {
   build2();
   registerRedraw(build2);
 
-  // Faits saillants strip
   const fs = d.faits_saillants_2023;
   const strip = document.getElementById("faits-saillants-2023");
   strip.innerHTML = "";
@@ -214,8 +184,6 @@ async function initPartsModales(d) {
   }
 }
 
-// Arrondissements centraux cités dans la lecture du graphique — c'est là que
-// la progression du vélo est la plus forte depuis 2018.
 const BOROUGHS_CENTRAUX = [
   "Le Plateau-Mont-Royal",
   "Rosemont–La Petite-Patrie",
@@ -223,10 +191,6 @@ const BOROUGHS_CENTRAUX = [
   "Ville-Marie",
 ];
 
-// Moyenne pondérée (par le volume réel de déplacements de chaque
-// arrondissement, pas une simple moyenne des %) pour le sous-ensemble des
-// arrondissements centraux — plus juste qu'une moyenne simple puisque les
-// arrondissements n'ont pas tous le même poids démographique.
 function computeCentralAggregate(rows, key18, key23) {
   const byName = new Map(rows.map((r) => [r.arrondissement, r]));
   let num18 = 0, tot18 = 0, num23 = 0, tot23 = 0;
@@ -347,10 +311,6 @@ async function initVeloSecteurs(d) {
   });
 }
 
-// Rendu générique pour les cartes "part modale par arrondissement" (TC, auto,
-// marche, actif) — même traitement que le vélo ci-dessus, sans dupliquer le
-// code 4 fois. `block` est un des sous-objets de data/modes_secteurs.json
-// (ex. d.tc, d.auto), avec la même forme que data/velo_secteurs.json.
 function initModeSecteurs(key, block, { colorVar, unitLabel }) {
   const statTop = document.getElementById(`stat-${key}-top`);
   const top23 = block.secteur_max && block.secteur_max["2023"];
@@ -410,15 +370,8 @@ function initModeSecteurs(key, block, { colorVar, unitLabel }) {
   });
 }
 
-/* ===========================================================================
-   2) Achalandage (achalandage.json)
-   =========================================================================== */
-
 function totalByAgencyMonth(rows) {
-  // STM publie Bus / Métro / Métro-Bus (total) — ne garder que le total pour
-  // éviter de compter le bus et le métro deux fois. Les autres agences n'ont
-  // pas de ligne de total séparée : leurs sous-catégories (détail) s'additionnent.
-  const map = new Map(); // agence -> Map(monthKey -> value)
+  const map = new Map();
   for (const r of rows) {
     if (r.agence === "STM" && r.mode !== "Métro-Bus") continue;
     if (!map.has(r.agence)) map.set(r.agence, new Map());
@@ -437,7 +390,6 @@ async function initAchalandage(achalandage, meta) {
   const src = meta.sources.find((s) => s.label === "achalandage-ARTM (régional)");
   if (src) updatedTag.innerHTML = `Source : ARTM, STM, RTL, STL, exo · rafraîchi le ${new Date(src.fetched_at).toLocaleDateString("fr-CA")}`;
 
-  // --- regional monthly chart with 2019 reference line ---
   const regional = byAgency.get("ARTM (régional)");
   const months = [...regional.keys()].sort();
   const values = months.map((k) => regional.get(k));
@@ -484,7 +436,6 @@ async function initAchalandage(achalandage, meta) {
 
   renderTable("table-achalandage-regional", ["Mois", "Achalandage"], months.map((k, i) => [k, fmtInt.format(values[i])]));
 
-  // --- by-operator multi-line chart ---
   const operatorOrder = ["STM", "RTL", "STL", "exo", "Navettes fluviales"];
   const operatorColors = ["--series-tc", "--series-auto", "--series-actif", "--series-scolaire", "--series-7"];
   const allMonths = [...new Set(rows.map((r) => monthKey(r.annee, r.mois)))].sort();
@@ -514,8 +465,7 @@ async function initAchalandage(achalandage, meta) {
   buildOp();
   registerRedraw(buildOp);
 
-  // --- recovery vs 2019 (indexed to 100) ---
-  const recoveryAgencies = ["STM", "RTL", "STL", "exo"]; // navettes fluviales n'existaient pas en 2019
+  const recoveryAgencies = ["STM", "RTL", "STL", "exo"];
   const recoveryData = recoveryAgencies.map((agence) => {
     const m = byAgency.get(agence);
     if (!m) return null;
@@ -560,12 +510,7 @@ async function initAchalandage(achalandage, meta) {
   return { byAgency, allMonths, avg2019, regional, regionalValues: values, regionalMonths: months };
 }
 
-/* ===========================================================================
-   2b) Réseau : métro STM (km réels, incidents), REM (GTFS), ventes de titres
-   =========================================================================== */
-
 const MOIS_COURTS = ["jan", "fév", "mars", "avr", "mai", "juin", "juil", "août", "sep", "oct", "nov", "déc"];
-// Abréviation avec point seulement quand le mot est réellement abrégé (« sept. », mais « juin »).
 function moisAbr(m) {
   const full = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][m - 1];
   const abr = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][m - 1];
@@ -586,7 +531,6 @@ const CAUSE_LABELS = {
   "Matériel roulant — MPM-10": "Panne de train Azur",
 };
 
-// "2026-06" -> "2026 (jan–juin)" quand l'année n'est pas complète.
 function partialYearLabel(year, lastMonth) {
   if (lastMonth.slice(0, 4) !== year || lastMonth.slice(5) === "12") return year;
   return `${year} (jan–${MOIS_COURTS[parseInt(lastMonth.slice(5), 10) - 1]})`;
@@ -618,7 +562,6 @@ function initReseau(metro, rem, ventes, meta) {
   const kmMat = metro.km_voiture_par_materiel_annee;
   const M = (v) => v / 1e6;
 
-  // --- bandeau de tête ---
   const ytd = metro.km_voiture_cumul_meme_periode;
   const curYear = metro.km_dernier_mois.slice(0, 4);
   const prevYear = String(parseInt(curYear, 10) - 1);
@@ -633,7 +576,6 @@ function initReseau(metro, rem, ventes, meta) {
     stat(`${fmtInt.format(metro.km_train_par_jour_semaine[lastFull])} km`, `parcourus chaque jour de semaine par l'ensemble des trains du métro (moyenne ${lastFull})`, "--line-jaune"),
   ]);
 
-  // --- km par ligne et par année ---
   const ctxLines = document.getElementById("chart-metro-km-lignes");
   let chartLines;
   const buildLines = () => {
@@ -663,7 +605,6 @@ function initReseau(metro, rem, ventes, meta) {
     })
   );
 
-  // --- km par mois ---
   const recentMonths = months.filter((m) => m >= "2023-01");
   const ctxMonths = document.getElementById("chart-metro-km-mois");
   let chartMonths;
@@ -675,7 +616,6 @@ function initReseau(metro, rem, ventes, meta) {
         labels: recentMonths,
         datasets: [{
           label: "Km-voiture par jour (moyenne du mois)",
-          // Ramené par jour pour neutraliser la longueur des mois (février).
           data: recentMonths.map((m) => kmMonth[m] / new Date(+m.slice(0, 4), +m.slice(5), 0).getDate() / 1000),
           borderColor: cssVar("--line-orange"),
           backgroundColor: cssVar("--line-orange"),
@@ -693,7 +633,6 @@ function initReseau(metro, rem, ventes, meta) {
   buildMonths();
   registerRedraw(buildMonths);
 
-  // --- MR-73 vs Azur ---
   const pannes = metro.pannes_materiel_roulant_par_million_km_voiture;
   const panneYears = Object.keys(pannes["MR-73"]).sort();
   const ctxPannes = document.getElementById("chart-metro-pannes");
@@ -731,7 +670,6 @@ function initReseau(metro, rem, ventes, meta) {
     stat(`${fmtDec1.format(M(kmMat["MR-73"][lastFull]))} M km`, `encore roulés par les MR-73 en ${lastFull} — environ ${fmtInt.format(Math.round(kmMat["MR-73"][lastFull] / 9 / 365))} km-train par jour`, "--series-autre"),
   ]);
 
-  // --- incidents ≥ 5 min par ligne ---
   const incLong = metro.incidents_5min_plus_par_ligne;
   const incYears = Object.keys(metro.incidents_30min_plus).sort();
   const shownIncYears = incYears.filter((y) => y === "2019" || y >= "2022");
@@ -755,7 +693,6 @@ function initReseau(metro, rem, ventes, meta) {
   buildInc();
   registerRedraw(buildInc);
 
-  // --- causes ---
   const causes = metro.causes_5min_plus;
   const totalCauses = causes.rows.reduce((a, r) => a + r.n, 0);
   const topCauses = causes.rows.slice(0, 7);
@@ -796,7 +733,6 @@ function initReseau(metro, rem, ventes, meta) {
     stat(fmtInt.format(metro.urgences_metro[lastIncFull]), `déclenchements du bouton d'urgence métro en ${lastIncFull}`, "--series-autre"),
   ]);
 
-  // --- REM ---
   const gtfsDate = rem.gtfs_debut ? `${rem.gtfs_debut.slice(0, 4)}-${rem.gtfs_debut.slice(4, 6)}-${rem.gtfs_debut.slice(6)}` : null;
   if (gtfsDate) document.getElementById("caption-rem").textContent =
     `Offre planifiée pour un jour de semaine type, calculée à partir du GTFS publié par le REM (horaire en vigueur depuis le ${gtfsDate}).`;
@@ -814,7 +750,6 @@ function initReseau(metro, rem, ventes, meta) {
     `avec des trains beaucoup plus courts (2 ou 4 voitures, contre 9 au métro). Le REM ne publie toujours pas son achalandage dans le catalogue ouvert : ` +
     `on connaît précisément l'offre, pas l'usage.`;
 
-  // --- ventes de titres ---
   const vYears = Object.keys(ventes.quantite.Mensuel).sort();
   const vLast = vYears[vYears.length - 1];
   const vPrev = String(parseInt(vLast, 10) - 1);
@@ -855,10 +790,6 @@ function initReseau(metro, rem, ventes, meta) {
     Object.keys(q).map((t) => [t, ...vYears.map((y) => fmtInt.format(q[t][y] || 0))])
   );
 }
-
-/* ===========================================================================
-   2c) Vélo terrain : compteurs permanents (Ville de Montréal) + historique BIXI
-   =========================================================================== */
 
 const MOIS_LABELS = MOIS_COURTS.map((m) => m.charAt(0).toUpperCase() + m.slice(1));
 
@@ -933,8 +864,6 @@ function initCompteurs(d, meta) {
   buildSaison();
   registerRedraw(buildSaison);
 
-  // Comparaisons à compteurs identiques : on affiche chaque variation avec
-  // le nombre de compteurs sur lequel elle repose, pour juger de sa solidité.
   const parts = d.comparaisons.filter((c) => c.variation_pct != null).map((c) => {
     const periode = c.mois[0] === 1 && c.mois[1] === 12 ? "année complète" : `janv.–${moisAbr(c.mois[1])}`;
     return `<strong>${c.variation_pct >= 0 ? "+" : ""}${fmtDec1.format(c.variation_pct)} %</strong> de ${c.de} à ${c.a} (${periode}, ${c.compteurs} compteurs)`;
@@ -969,7 +898,6 @@ function initBixiHistorique(d) {
     stat(fmtInt.format(r.jour_record.trajets), `trajets le ${parseInt(recD, 10)} ${moisAbr(parseInt(recM, 10))} ${ref}, journée record de l'année (moyenne : ${fmtInt.format(r.moyenne_jour_semaine)} en semaine, ${fmtInt.format(r.moyenne_jour_fin_semaine)} la fin de semaine)`, "--series-scolaire"),
   ]);
 
-  // --- trajets par mois, une ligne par année ---
   const colors = { "2019": "--series-autre", "2023": "--series-scolaire", "2024": "--series-7", "2025": "--series-actif", "2026": "--series-tc" };
   const ctxM = document.getElementById("chart-bixi-mois");
   let chartM;
@@ -1006,7 +934,6 @@ function initBixiHistorique(d) {
     })])
   );
 
-  // --- heures ---
   document.getElementById("caption-bixi-heures").textContent = `Part des trajets selon l'heure de départ, ${ref}. Deux pointes, comme le transport collectif — mais celle du soir domine.`;
   const totalH = r.par_heure.reduce((a, b) => a + b, 0);
   const ctxH = document.getElementById("chart-bixi-heures");
@@ -1028,7 +955,6 @@ function initBixiHistorique(d) {
   buildH();
   registerRedraw(buildH);
 
-  // --- stations ---
   const st = r.top_stations_depart.slice(0, 8);
   document.getElementById("caption-bixi-stations").textContent = `Trajets au départ de chaque station, ${ref}.`;
   const ctxS = document.getElementById("chart-bixi-stations");
@@ -1077,10 +1003,6 @@ function initCampus(d) {
     `Source : <a href="${d.rapport_pdf}" target="_blank" rel="noopener">rapport global ARTM, juin 2026 (PDF)</a> — chiffres reportés à la main.`;
 }
 
-/* ===========================================================================
-   3) Tarifs
-   =========================================================================== */
-
 async function initTarifs(meta) {
   const d = await fetchJSON("data/tarifs.json");
   const updatedTag = document.getElementById("tarifs-updated");
@@ -1101,7 +1023,6 @@ async function initTarifs(meta) {
         labels: allDates,
         datasets: names.map((name, i) => {
           const byDate = new Map(d.series[name].map((p) => [p.date, p.montant]));
-          // forward-fill so the line is continuous between price changes
           let last = null;
           const data = allDates.map((date) => {
             if (byDate.has(date)) last = byDate.get(date);
@@ -1181,10 +1102,6 @@ function renderParcAuto(partsModales, achalandageSummary) {
   cards.forEach((c) => container.appendChild(c));
 }
 
-/* ===========================================================================
-   4) Infrastructures (mesures bus, REV, réseau cyclable Montréal)
-   =========================================================================== */
-
 async function initInfrastructure(meta, mesuresBus, rev) {
   const veloMtl = await fetchJSON("data/velo_mtl.json");
 
@@ -1192,7 +1109,6 @@ async function initInfrastructure(meta, mesuresBus, rev) {
   const src = meta.sources.find((s) => s.label === "mesures-bus");
   if (src) infraUpdated.textContent = `Rafraîchi le ${new Date(src.fetched_at).toLocaleDateString("fr-CA")}`;
 
-  // mesures bus stat strip
   const statBus = document.getElementById("stat-mesures-bus");
   statBus.innerHTML = "";
   statBus.appendChild(el("div", { class: "stat" }, [
@@ -1206,7 +1122,6 @@ async function initInfrastructure(meta, mesuresBus, rev) {
     ]));
   });
 
-  // REV progress
   const pct = Math.min(100, (100 * rev.total_km_realise) / rev.cible_km);
   const revBox = document.getElementById("rev-progress");
   revBox.innerHTML = "";
@@ -1217,7 +1132,6 @@ async function initInfrastructure(meta, mesuresBus, rev) {
   const track = el("div", { class: "progress-track" }, el("div", { class: "progress-fill", style: `width:${pct}%` }));
   revBox.appendChild(track);
 
-  // vélo Montréal stat strip
   const statVelo = document.getElementById("stat-velo-mtl");
   statVelo.innerHTML = "";
   statVelo.appendChild(el("div", { class: "stat" }, [
@@ -1233,7 +1147,6 @@ async function initInfrastructure(meta, mesuresBus, rev) {
     el("div", { class: "stat-label" }, "protégé et 4 saisons"),
   ]));
 
-  // cumulative bus lanes by year
   const entries = Object.entries(mesuresBus.cumul_par_annee_km)
     .filter(([y]) => y !== "inconnue")
     .map(([y, km]) => [parseInt(y, 10), km])
@@ -1268,13 +1181,8 @@ async function initInfrastructure(meta, mesuresBus, rev) {
   registerRedraw(build);
 }
 
-/* ===========================================================================
-   5) Carte (API de Leaflet, composant vendor/carte/)
-   =========================================================================== */
-
 async function initMap() {
   const map = L.map("map", { scrollWheelZoom: false }).setView([45.55, -73.65], 10);
-  // Fond de carte : OpenFreeMap (Positron, ou Dark en mode sombre), posé par vendor/carte/carte.js
 
   const typeColor = {
     "Voie réservée": cssVar("--series-tc"),
@@ -1358,10 +1266,6 @@ async function initMap() {
   });
 }
 
-/* ===========================================================================
-   6) BIXI — flux GBFS en direct
-   =========================================================================== */
-
 async function initBixi() {
   const container = document.getElementById("bixi-stats");
   try {
@@ -1410,10 +1314,6 @@ async function initBixi() {
   }
 }
 
-/* ===========================================================================
-   7) Méthodologie / sources + hero KPIs + meta
-   =========================================================================== */
-
 function renderSources(meta) {
   const list = document.getElementById("source-list");
   list.innerHTML = "";
@@ -1427,7 +1327,6 @@ function renderSources(meta) {
     ]));
   }
   document.getElementById("meta-updated-at").textContent = new Date(meta.updated_at).toLocaleString("fr-CA");
-  // Fraîcheur des données, visible dès le haut de la page
   const fresh = document.getElementById("hero-freshness");
   if (fresh) {
     const d = new Date(meta.updated_at).toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" });
@@ -1443,14 +1342,10 @@ function renderHeroKPIs(achalandageSummary, mesuresBusTotal, revTotal, veloCentr
   const lastIdx = regionalValues.length - 1;
   const lastMonth = regionalMonths[lastIdx];
   const lastValue = regionalValues[lastIdx];
-  // Comparer au même mois civil de 2019 (et non à la moyenne annuelle 2019)
-  // pour ne pas comparer un mois potentiellement plus creux (ex. août) à une
-  // moyenne qui inclut des mois plus achalandés (ex. septembre-octobre).
   const sameMonth2019Key = `2019-${lastMonth.slice(5)}`;
   const sameMonth2019Value = regional.get(sameMonth2019Key);
   const deltaYoY = sameMonth2019Value != null ? (100 * (lastValue - sameMonth2019Value)) / sameMonth2019Value : null;
 
-  // Libellés courts (environ 6 mots) ; le détail va dans la note, plus pâle.
   const moisLong = (key) => new Date(`${key}-15T12:00:00`).toLocaleDateString("fr-CA", { month: "long", year: "numeric" });
   const cards = [
     {
@@ -1489,10 +1384,6 @@ function renderHeroKPIs(achalandageSummary, mesuresBusTotal, revTotal, veloCentr
   });
 }
 
-/* ===========================================================================
-   Chart.js option builders (styles alignés sur la palette du site)
-   =========================================================================== */
-
 function baseLineOptions({ yTitle, yMax, beginAtZero, tooltipIsInt, tooltipPrefix = "", tooltipSuffix = "", tooltipDecimals = 0 } = {}) {
   return {
     responsive: true,
@@ -1519,9 +1410,6 @@ function baseLineOptions({ yTitle, yMax, beginAtZero, tooltipIsInt, tooltipPrefi
 }
 
 function baseBarOptions({ yTitle, yMax, stacked, tooltipSuffix = "", tooltipDecimals = 0, indexAxis = "x" } = {}) {
-  // When indexAxis is "y" (horizontal bars), the *value* scale is "x" and the
-  // category scale is "y" — yTitle/yMax/stacked must follow the value scale,
-  // not the literal "y" key, or they silently apply to the wrong axis.
   const valueKey = indexAxis === "y" ? "x" : "y";
   const categoryKey = indexAxis === "y" ? "y" : "x";
   return {
@@ -1552,13 +1440,6 @@ function baseBarOptions({ yTitle, yMax, stacked, tooltipSuffix = "", tooltipDeci
   };
 }
 
-/* ===========================================================================
-   Boot
-   =========================================================================== */
-
-/* Animation d'attente (base commune js/chargement.js, scène css/chargement-metro.css) :
-   une station de la ligne s'allume à chaque fichier reçu. FICHIERS_ATTENDUS =
-   fichiers lus avant l'affichage (la carte et BIXI se chargent ensuite). */
 const FICHIERS_ATTENDUS = 15;
 const SCENE_METRO = '<span class="m-reseau"><i></i><i></i><i></i><i></i></span><span class="m-ligne"></span>' +
   '<span class="m-station m-s0"></span><span class="m-station m-s1"></span><span class="m-station m-s2"></span>' +
@@ -1601,10 +1482,8 @@ async function boot() {
     ]);
     initReseau(metro, rem, ventes, meta);
   } catch (e) {
-    // Section facultative : une source manquante ne doit pas bloquer le reste du tableau de bord.
     console.warn("Section réseau indisponible:", e);
   }
-  // Sections facultatives, chacune indépendante : une source manquante ne bloque pas les autres.
   const optional = [
     ["data/enseignement_superieur_2025.json", initCampus],
     ["data/compteurs_velo.json", (d) => initCompteurs(d, meta)],

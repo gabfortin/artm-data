@@ -1,15 +1,3 @@
-/* ===========================================================================
-   Style D « dashboard détaillé » — feuille de base commune
-   Modèle unique : ~/Developer/outils/communs/style-d.css (DESIGN-PAGES.md).
-   Ne pas modifier la copie d'un site : changer le modèle, puis lancer
-   python3 ~/Developer/outils/recopier_communs.py --appliquer
-
-   Ordre de chargement : style-d.css, puis css/style.css du site (ses jetons
-   et composants propres), puis hybride.css (habillage commun).
-   La classe html.print-light (ajoutée avant l'impression) force les jetons
-   clairs, même sur un appareil en mode sombre.
-   =========================================================================== */
-
 :root {
   color-scheme: light;
   --surface-1: #fcfcfb;
@@ -23,16 +11,15 @@
   --border: rgba(11, 11, 11, 0.10);
   --border-strong: rgba(11, 11, 11, 0.16);
 
-  --series-tc: #2a78d6;      /* transport collectif — bleu (slot 1) */
-  --series-auto: #eb6834;    /* auto — orange (slot 2) */
-  --series-actif: #1baf7a;   /* actif — sarcelle (slot 3) */
-  --series-scolaire: #eda100;/* scolaire — jaune (slot 4) */
-  --series-autre: #898781;   /* autre — gris neutre */
+  --series-tc: #2a78d6;
+  --series-auto: #eb6834;
+  --series-actif: #1baf7a;
+  --series-scolaire: #eda100;
+  --series-autre: #898781;
   --series-5: #e87ba4;
   --series-6: #008300;
   --series-7: #6250d6;
   --series-8: #e34948;
-
 
   --status-good: #0ca30c;
   --status-warning: #fab219;
@@ -70,7 +57,6 @@
     --series-8: #e66767;
   }
 }
-/* Thème sombre forcé (futur bouton de thème : <html data-theme="dark">), mêmes règles que ci-dessus. */
   :root:not(.print-light):where([data-theme="dark"]) {
     color-scheme: dark;
     --surface-1: #1a1a19;
@@ -95,15 +81,7 @@
     --series-8: #e66767;
   }
 
-
 * { box-sizing: border-box; }
-/* ── Le moins d'animations possible (choix de Gabriel, 3 décembre 2026) ──
-   Défilement instantané vers les sections, aucune transition ni animation dans
-   les pages. Deux exceptions : l'animation d'attente et l'arrivée du résultat
-   (.ch, .ch-arrivee, .ch-bloc de chargement.css ; .chargement et
-   .carte-resultat du radar de « Trouver le district »), et le titre dans la
-   barre (.brand-texte, titre-barre.css). !important parce que hybride.css et
-   les feuilles des sites sont chargés après cette feuille. */
 html { scroll-behavior: auto !important; }
 :where(*:not(.ch, .ch *, .ch-arrivee, .ch-bloc, .chargement, .chargement *, .carte-resultat, .carte-resultat *, .brand-texte)),
 :where(*:not(.ch, .ch *, .ch-arrivee, .ch-bloc, .chargement, .chargement *, .carte-resultat, .carte-resultat *, .brand-texte))::before,
@@ -129,7 +107,6 @@ a:hover { text-decoration: none; }
   padding: 0 20px;
 }
 
-/* ---------- Header / nav ---------- */
 header.site-header {
   position: sticky;
   top: 0;
@@ -178,7 +155,6 @@ nav.main-nav a {
 }
 nav.main-nav a:hover { background: var(--surface-2); color: var(--text-primary); }
 
-/* ---------- Hero ---------- */
 .hero {
   padding: 56px 0 40px;
   border-bottom: 1px solid var(--border);
@@ -236,7 +212,6 @@ nav.main-nav a:hover { background: var(--surface-2); color: var(--text-primary);
   line-height: 1.3;
 }
 
-/* ---------- Sections ---------- */
 section.panel {
   padding: 76px 0;
   border-bottom: 1px solid var(--border);
@@ -276,7 +251,6 @@ section.panel:last-of-type { border-bottom: none; }
 }
 .source-tag a { color: var(--text-muted); text-decoration: underline; }
 
-/* ---------- Cards / chart containers ---------- */
 .card {
   background: var(--surface-1);
   border: 1px solid var(--border);
@@ -370,7 +344,6 @@ table.data-table thead th {
   letter-spacing: 0.03em;
 }
 
-/* ---------- Stat strip ---------- */
 .stat-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -383,8 +356,6 @@ table.data-table thead th {
 .stat .stat-value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .stat .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
-
-/* ---------- Callout ---------- */
 .callout {
   border: 1px solid var(--border);
   background: var(--surface-2);
@@ -398,7 +369,6 @@ table.data-table thead th {
   border-left: 3px solid var(--status-warning);
 }
 
-/* ---------- Methodology ---------- */
 .source-list {
   font-size: 13.5px;
   color: var(--text-secondary);
@@ -415,7 +385,6 @@ table.data-table thead th {
 .src-item .src-name { font-weight: 600; color: var(--text-primary); }
 .src-item .src-meta { color: var(--text-muted); font-size: 12px; }
 
-/* ---------- Footer ---------- */
 footer.site-footer {
   padding: 36px 0 60px;
   color: var(--text-muted);
@@ -423,7 +392,6 @@ footer.site-footer {
 }
 footer.site-footer a { color: var(--text-muted); }
 
-/* ---------- Misc ---------- */
 .pill {
   display: inline-block;
   font-size: 11px;
@@ -454,9 +422,7 @@ code.inline {
   overflow-wrap: anywhere;
 }
 
-/* ---------- Mobile ---------- */
 @media (max-width: 760px) {
-  /* La nav passe sous la marque, sur une seule ligne défilable. */
   .site-header .wrap {
     flex-wrap: wrap;
     row-gap: 6px;

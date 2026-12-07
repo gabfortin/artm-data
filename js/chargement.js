@@ -1,38 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════════════════
-   Animation d'attente « over the top » — base commune
-   Modèle unique : ~/Developer/outils/communs/chargement.js (+ chargement.css).
-   Ne pas modifier la copie d'un site : changer le modèle, puis lancer
-   python3 ~/Developer/outils/recopier_communs.py --appliquer
-   Recette et règles : ~/Developer/DESIGN-PAGES.md, « Attente et arrivée
-   d'un résultat ». Référence : le radar d'outils-cabinet.
-
-   La base fournit le cadre (verre, reflet), le texte réel (role="status"),
-   la barre (indéterminée ou vraie progression), l'apparition retardée (pas
-   de clignotement si les données sont déjà là), la sortie et l'arrivée du
-   résultat. Chaque site fournit SA scène : une métaphore de ses données
-   (balisage passé dans `scene`, CSS dans la feuille du site).
-
-     const ch = Chargement.creer({
-       scene: '<span class="velo-roue"></span>…',  // HTML décoratif (aria-hidden)
-       titre: "Chargement des compteurs…",
-       detail: "12 derniers mois",           // facultatif
-       mode: "voile",                          // "voile" (plein écran), "flottant"
-                                              // (carte au centre, sans voile) ou
-                                              // "dans" (dans `cible`)
-       cible: element,                         // pour le mode "dans"
-       progres: true,                          // barre de vraie progression
-       classe: "ch-compteur",                  // classe de la scène (thème)
-     });
-     ch.progres(0.4);   ch.titre("…");   ch.detail("…");
-     await ch.fermer();                        // ou ch.erreur("Données indisponibles.")
-     Chargement.arrivee(elementResultat);      // le résultat monte en sortant d'un flou
-
-   Écran déjà écrit dans le HTML (class="ch ch-voile …", visible avant tout
-   script) : Chargement.fermer(ecran, resultat) ou Chargement.erreur(ecran, titre, detail).
-
-   Aucun délai artificiel : l'animation dure le temps réel de l'attente.
-   Pas de style en ligne (compatible avec une CSP stricte).
-   =========================================================================== */
 (function () {
   "use strict";
 
@@ -54,7 +19,7 @@
     const carte = noeud("div", "ch-carte");
     const scene = noeud("div", "ch-scene");
     scene.setAttribute("aria-hidden", "true");
-    if (o.scene) scene.innerHTML = o.scene;            // balisage décoratif fourni par le site
+    if (o.scene) scene.innerHTML = o.scene;
     const texte = noeud("div", "ch-texte");
     const titre = noeud("p", "ch-titre", o.titre);
     const detail = noeud("p", "ch-detail" + (o.curseur ? " ch-curseur" : ""), o.detail || "");
@@ -106,12 +71,10 @@
     return ctrl;
   }
 
-  /* Arrivée du résultat : l'élément monte en sortant d'un flou, puis ses
-     enfants directs (ou `selecteur`) apparaissent un à un. */
   function arrivee(element, selecteur) {
     if (!element || mouvementReduit()) return;
     element.classList.remove("ch-arrivee");
-    void element.offsetWidth;                         // relancer l'animation
+    void element.offsetWidth;
     element.classList.add("ch-arrivee");
     const blocs = selecteur ? element.querySelectorAll(selecteur) : element.children;
     Array.from(blocs).slice(0, 12).forEach((b, i) => {
@@ -125,8 +88,6 @@
     }, 1400);
   }
 
-  /* Écran d'attente écrit directement dans le HTML (visible dès la première
-     image, avant tout script) : le fermer, ou y afficher une erreur. */
   function fermer(ecran, resultat) {
     if (!ecran) return Promise.resolve();
     if (resultat) arrivee(resultat);

@@ -141,6 +141,8 @@ sa date) si un service externe est ajouté.
 - Données du fond de carte © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL)
 - Données © ARTM, Ville de Montréal, STM et BIXI, sous leurs licences ouvertes respectives
 
+Repères dans le code : [`CODE.md`](CODE.md) (le code publié n'a pas de commentaires ; les fichiers communs sont expliqués dans `outils/communs/CODE.md`).
+
 ## Auteur
 
 Développé par [Gabriel Fortin](https://gabfortin.com).

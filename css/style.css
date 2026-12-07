@@ -1,13 +1,5 @@
-/* ===========================================================================
-   Portail mobilité ARTM — feuille de style
-   Palette catégorielle fixe (TC=bleu, Auto=orange, Actif=sarcelle, Scolaire=jaune)
-
-   Seulement ce qui est propre au site : la base commune du style D est dans
-   css/style-d.css (modèle outils/communs/style-d.css), chargée avant.
-   =========================================================================== */
 
 :root {
-  /* couleurs d'identité des lignes de métro STM */
   --line-verte: #008e4f;
   --line-orange: #f08123;
   --line-jaune: #e0c200;
@@ -26,7 +18,6 @@
 }
 .central-toggle input { accent-color: var(--series-actif); cursor: pointer; }
 
-/* ---------- Progress bar (REV) ---------- */
 .progress-track {
   background: var(--surface-2);
   border-radius: 999px;
@@ -40,7 +31,6 @@
   border-radius: 999px 0 0 999px;
 }
 
-/* ---------- Map ---------- */
 .map-box {
   height: 440px;
   border-radius: var(--radius-md);
