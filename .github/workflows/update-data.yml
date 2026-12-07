@@ -2,7 +2,6 @@ name: Mise à jour hebdomadaire des données
 
 on:
   schedule:
-    # Tous les lundis à 09:00 UTC (05:00 heure de Montréal l'été, 04:00 l'hiver)
     - cron: "0 9 * * 1"
   workflow_dispatch: {}
 
@@ -36,8 +35,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No data changes this week."
           else
-            # Version x.y.z : une mise à jour de données ajoute 1 à z
-            # (règle de ~/Developer/outils/version.py, appliquée ici sans ce script).
             IFS=. read -r X Y Z < version.txt
             N="$X.$Y.$((Z + 1))"
             echo "$N" > version.txt

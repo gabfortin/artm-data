@@ -1,11 +1,3 @@
-"""
-Fonctions partagées pour analyser les matrices de déplacements (OD) ARTM par
-secteur de pondération / arrondissement de Montréal.
-
-Utilisé par analyze_velo_secteurs.py et analyze_modes_secteurs.py. Pas de
-dépendance stdlib-only ici : requiert openpyxl (voir README, section "sourcé
-manuellement").
-"""
 import urllib.request
 from pathlib import Path
 
@@ -13,7 +5,7 @@ import openpyxl
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
-UA = "ARTM-Mobility-Dashboard/1.0 (open data research; contact: gabriel.fortin97@gmail.com)"
+UA = "ARTM-Mobility-Dashboard/1.0 (open data research; +https://artm.gabfortin.com)"
 
 PM23_URL = "https://donnees.artm.quebec/catalogue/dataset/1a48f8c5-b8f4-4224-84c2-fc33987ff262/resource/7acec5e0-ae2c-4c7d-8ba5-e18fd766bd89/download/pm23_matrice_2b4.xlsx"
 EOD18_URL = "https://donnees.artm.quebec/catalogue/dataset/4d5e7905-d3d6-4825-8b75-82ff40687157/resource/c624a36c-d099-4201-bad4-cf00babc5f78/download/eod18_matrice_2b5b.xlsx"
@@ -22,20 +14,8 @@ MODE_TOUS = "100"
 MOTIF_TOUS = "1"
 PERIODE_24H = "1"
 
-# En dessous de ce nombre d'observations brutes (non pondérées) cumulées sur
-# un secteur, l'ARTM elle-même considère la cellule peu fiable (voir l'onglet
-# "Documentation" des fichiers matrices : "volumes... en rouge... inférieur à
-# 30 observations"). Même seuil utilisé ici pour exclure les secteurs trop
-# petits de la recherche du "secteur le plus élevé".
 MIN_OBS_RELIABLE = 30
 
-# Mapping secteur de pondération (SP23) -> arrondissement officiel de la
-# Ville de Montréal. Construit à la main à partir du dictionnaire des 68
-# secteurs montréalais de l'enquête (onglet "Dictionnaire" des fichiers
-# matrices). Quelques secteurs chevauchent deux limites administratives
-# (ex. 1098 Sud-Ouest/Ville-Marie, 4126 Lachine/Montréal-Ouest, 4135
-# Pierrefonds/Île-Bizard) : ils sont assignés à l'arrondissement principal
-# nommé dans la description du secteur, pas additionnés deux fois.
 SECTOR_TO_BOROUGH = {
     "2039": "Ahuntsic-Cartierville", "2056": "Ahuntsic-Cartierville",
     "2092": "Ahuntsic-Cartierville", "2108": "Ahuntsic-Cartierville", "2060": "Ahuntsic-Cartierville",
@@ -83,8 +63,6 @@ def download(url, dest):
 
 
 def ensure_matrices_cached():
-    """Télécharge (ou réutilise le cache) les deux fichiers matrices OD et
-    retourne leurs chemins locaux (2023, 2018)."""
     scratch = ROOT / ".scratch_od"
     scratch.mkdir(exist_ok=True)
     pm23_path = scratch / "pm23_matrice.xlsx"
@@ -95,7 +73,6 @@ def ensure_matrices_cached():
 
 
 def read_sector_names(xlsx_path):
-    """Lit l'onglet Dictionnaire pour obtenir {code SP23: nom descriptif du secteur}."""
     wb = openpyxl.load_workbook(xlsx_path, read_only=True, data_only=True)
     ws = wb["Dictionnaire"]
     names = {}
@@ -114,17 +91,6 @@ def read_sector_names(xlsx_path):
 
 
 def sums_by_sector_multi(xlsx_path, mode_groups):
-    """Un seul passage sur la feuille `donnees_matrices_plates` pour calculer,
-    par secteur d'origine (SP23), la somme pondérée ('pond') et le nombre
-    d'observations brutes ('obs') pour chaque groupe de modes demandé, ainsi
-    que pour le total tous modes (mode 100). Motif = tous les motifs,
-    période = 24h.
-
-    mode_groups: {nom_groupe: {codes de mode à additionner}}
-      ex. {"auto": {"10", "11"}, "tc": {"20", "30"}}
-
-    Retourne: ({nom_groupe: (pond_par_secteur, obs_par_secteur)}, (total_pond_par_secteur, total_obs_par_secteur))
-    """
     code_to_group = {}
     for name, codes in mode_groups.items():
         for c in codes:
@@ -137,7 +103,7 @@ def sums_by_sector_multi(xlsx_path, mode_groups):
     wb = openpyxl.load_workbook(xlsx_path, read_only=True, data_only=True)
     ws = wb["donnees_matrices_plates"]
     rows = ws.iter_rows(values_only=True)
-    next(rows)  # header: id, obs, pond
+    next(rows)
 
     for r in rows:
         rid, obs, pond = r[0], r[1], r[2]
@@ -174,10 +140,8 @@ def aggregate_to_boroughs(num_pond, total_pond):
 
 
 def top_sector(num_pond, total_pond, num_obs, total_obs, sector_names):
-    """Secteur montréalais (SP23) avec la plus haute part pour ce groupe de
-    modes, en excluant les secteurs sous le seuil de fiabilité."""
     best = None
-    for code in SECTOR_TO_BOROUGH:  # restreint aux secteurs de la Ville de Montréal
+    for code in SECTOR_TO_BOROUGH:
         t = total_pond.get(code)
         v = num_pond.get(code, 0)
         obs_total = total_obs.get(code, 0)

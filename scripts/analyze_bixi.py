@@ -1,22 +1,4 @@
 #!/usr/bin/env python3
-"""
-Statistiques détaillées des déplacements BIXI (historique ouvert publié par
-BIXI Montréal) : nombre de trajets par mois, durée médiane, distance à vol
-d'oiseau, heures de pointe, stations et arrondissements les plus actifs.
-
-Comme scripts/analyze_velo_secteurs.py, ce script N'EST PAS exécuté chaque
-semaine : les archives annuelles pèsent 300 à 500 Mo compressées (près de
-3 Go de CSV pour 2025) et BIXI ne les publie que quelques fois par année.
-On le relance à la main quand une nouvelle archive paraît :
-
-    python3 scripts/analyze_bixi.py
-
-Les archives sont mises en cache dans .scratch_bixi/ (ignoré par git) et lues
-en flux, sans jamais charger un CSV complet en mémoire. Stdlib uniquement.
-
-Source : https://bixi.com/fr/donnees-ouvertes/ (référencé dans le catalogue
-ARTM : https://donnees.artm.quebec/catalogue/dataset/bixi-historique-des-deplacements)
-"""
 import csv
 import io
 import json
@@ -34,14 +16,12 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 CACHE = ROOT / ".scratch_bixi"
-UA = "ARTM-Mobility-Dashboard/1.0 (open data research; contact: gabriel.fortin97@gmail.com)"
+UA = "ARTM-Mobility-Dashboard/1.0 (open data research; +https://artm.gabfortin.com)"
 PAGE = "https://bixi.com/fr/donnees-ouvertes/"
 TZ = ZoneInfo("America/Montreal")
 
-# 2019 sert de référence pré-pandémie ; le détail fin (arrondissements,
-# distances fiables) n'existe que dans le nouveau format, depuis 2023.
 YEARS = ["2019", "2023", "2024", "2025", "2026"]
-MAX_MIN = 180  # histogramme des durées, au pas d'une minute
+MAX_MIN = 180
 
 
 def log(msg):
@@ -58,7 +38,7 @@ def archive_urls():
     for url in sorted(set(re.findall(r"https?://[^\"' ]+\.zip", html))):
         m = re.search(r"(?:BIXI-|Ouvertes?)(\d{4})", url)
         if m and m.group(1) in YEARS:
-            urls[m.group(1)] = url  # le tri garde la publication la plus récente pour l'année
+            urls[m.group(1)] = url
     return urls
 
 
@@ -86,7 +66,7 @@ class Acc:
         self.sans_fin = 0
         self.par_mois = {}
         self.par_heure = [0] * 24
-        self.jours = {}            # date -> trajets
+        self.jours = {}
         self.durees = [0] * (MAX_MIN + 1)
         self.km = 0.0
         self.boucles = 0
@@ -109,9 +89,6 @@ class Acc:
                 self.boucles += 1
         if arr:
             self.arrondissements[arr] = self.arrondissements.get(arr, 0) + 1
-        # Quelques lignes ont des coordonnées nulles ou aberrantes (stations
-        # temporaires, ateliers) : on ignore tout ce qui sort de la région ou
-        # donne une distance impossible pour un trajet BIXI.
         if coords and all(45.0 < la < 46.0 and -74.5 < lo < -73.0 for la, lo in (coords[:2], coords[2:])):
             km = haversine_km(*coords)
             if km < 40:
@@ -206,7 +183,6 @@ def main():
     with ProcessPoolExecutor() as pool:
         par_annee = dict(pool.map(process, items))
 
-    # Dernier mois couvert par l'année la plus récente, pour comparer à période égale.
     last_year = max(par_annee)
     last_month = max(par_annee[last_year]["par_mois"])
     out = {

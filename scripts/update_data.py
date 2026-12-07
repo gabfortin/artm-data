@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""
-Met à jour les données du portail à partir du Pôle de données en mobilité de l'ARTM
-(https://donnees.artm.quebec), de Données Québec, de Données Montréal, de la SAAQ
-et du flux GBFS de BIXI.
-
-Ce script ne touche jamais data/parts_modales.json : ce fichier contient des
-chiffres sourcés manuellement dans les rapports officiels d'enquête de l'ARTM
-(publiés tous les ~5 ans), pas des données rafraîchies automatiquement.
-"""
 import csv
 import io
 import json
@@ -25,9 +16,9 @@ DATA_DIR = ROOT / "data"
 DATA_DIR.mkdir(exist_ok=True)
 
 ARTM_API = "https://donnees.artm.quebec/catalogue/api/3/action"
-UA = "ARTM-Mobility-Dashboard/1.0 (open data research; +https://github.com/; contact: gabriel.fortin97@gmail.com)"
+UA = "ARTM-Mobility-Dashboard/1.0 (open data research; +https://artm.gabfortin.com)"
 
-SOURCES = []  # collects {name, dataset_url, fetched_at} for data/meta.json
+SOURCES = []
 
 
 def log(msg):
@@ -57,8 +48,6 @@ def ckan_package_show(package_id):
 
 
 def find_resource(pkg, name_contains=None, fmt=None):
-    """Return the first resource whose name contains name_contains (case-insens.)
-    and/or whose format matches fmt. Raises if none found."""
     for res in pkg.get("resources", []):
         name = (res.get("name") or "").lower()
         rfmt = (res.get("format") or "").lower()
@@ -94,12 +83,7 @@ def write_json(name, obj):
     log(f"  wrote {path.relative_to(ROOT)} ({path.stat().st_size:,} bytes)")
 
 
-# ---------------------------------------------------------------------------
-# 1. Achalandage (ridership) — STM, RTL, STL, exo, navettes fluviales, régional
-# ---------------------------------------------------------------------------
-
 RIDERSHIP_DATASETS = [
-    # (ckan package id, agency label, csv resource name fragment, kind)
     ("achalandage-regional-lie-de-la-region-metropolitaine-de-montreal", "ARTM (régional)", "mensuel", "lié"),
     ("achalandage-lie-du-reseau-regulier-de-la-societe-de-transport-de-montreal", "STM", "mensuel", "lié"),
     ("achalandage-lie-des-services-de-transport-en-commun-du-rtl", "RTL", "mensuel", "lié"),
@@ -163,16 +147,6 @@ def build_achalandage():
     return rows_out
 
 
-# ---------------------------------------------------------------------------
-# 2. Titres de transport — évolution des tarifs
-#
-# Le jeu de données brut compte >1000 produits tarifaires (combinaisons de
-# zones CIT historiques). On ne garde que les passes mensuelles "grand public"
-# (tarif ordinaire), en chaînant les anciens titres TRAM1-4 (jusqu'à la
-# refonte tarifaire de 2021-2022) avec leurs équivalents actuels Zone A/AB/
-# ABC/ABCD, pour obtenir une série continue 2018 -> aujourd'hui.
-# ---------------------------------------------------------------------------
-
 FARE_CHAINS = {
     "Zone A (centre / ancien TRAM1)": ["TRAM1-Mensuel-O", "Zone A-Mensuel-O"],
     "Zone AB (ancien TRAM2)": ["TRAM2-Mensuel-O", "Zone AB-Mensuel-O"],
@@ -202,7 +176,7 @@ def build_tarifs():
                 date = r.get("DateDebutValidite")
                 if not date:
                     continue
-                by_date[date] = montant  # later product name in the list wins on same date
+                by_date[date] = montant
         series[display_name] = [
             {"date": d, "montant": by_date[d]} for d in sorted(by_date)
         ]
@@ -218,10 +192,6 @@ def build_tarifs():
     })
     return series
 
-
-# ---------------------------------------------------------------------------
-# Geometry helpers
-# ---------------------------------------------------------------------------
 
 def haversine_m(p1, p2):
     lon1, lat1 = p1[0], p1[1]
@@ -254,10 +224,6 @@ def round_coords(obj, ndigits=5):
         return [round_coords(x, ndigits) for x in obj]
     return obj
 
-
-# ---------------------------------------------------------------------------
-# 3. Mesures préférentielles pour autobus (voies réservées, SRB, ...)
-# ---------------------------------------------------------------------------
 
 TYPE_LABELS = {
     "VR": "Voie réservée",
@@ -316,10 +282,6 @@ def build_mesures_bus():
     return total_km
 
 
-# ---------------------------------------------------------------------------
-# 4. Réseau express vélo (REV) — Montréal
-# ---------------------------------------------------------------------------
-
 def build_rev():
     log("Fetching Réseau express vélo (REV)...")
     pkg = ckan_package_show("reseau-express-velo")
@@ -356,12 +318,6 @@ def build_rev():
     })
     return total_km
 
-
-# ---------------------------------------------------------------------------
-# 5. Réseau cyclable de l'agglomération de Montréal — stats agrégées seulement
-#    (le GeoJSON complet est trop volumineux pour être servi tel quel ; on ne
-#    garde que les totaux calculés.)
-# ---------------------------------------------------------------------------
 
 def build_velo_mtl_stats():
     log("Fetching Montreal bike network (stats only, full geometry not shipped)...")
@@ -401,10 +357,6 @@ def build_velo_mtl_stats():
     })
     return total_km
 
-
-# ---------------------------------------------------------------------------
-# 6. Terminus métropolitains, stationnements incitatifs, zones tarifaires
-# ---------------------------------------------------------------------------
 
 def simplify_geojson(gj, keep_props):
     out = []
@@ -449,26 +401,6 @@ def build_zones_tarifaires():
     write_json("zones_tarifaires.geojson", simplified)
 
 
-# ---------------------------------------------------------------------------
-# 7. Parc automobile — PAS récupéré automatiquement.
-#
-# Le jeu de données SAAQ "Véhicules en circulation" publié sur le Pôle ARTM
-# n'existe qu'en fichiers province-entière par année (un par immatriculation,
-# plusieurs centaines de Mo chacun) : inadapté à un robot hebdomadaire. Les
-# chiffres de parc automobile affichés sur le site viennent plutôt de
-# data/parts_modales.json (faits_saillants_2023), sourcés directement du
-# rapport de l'ARTM, qui cite déjà la SAAQ pour sa propre comparaison.
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
-# 8. Métro STM — kilométrage réel des voitures et incidents
-#
-# Fichiers CSV de la STM (séparateur ";", décimales à virgule, milliers avec
-# espace insécable) référencés dans le catalogue ARTM. Le kilométrage est en
-# km-voiture : un train de métro STM compte toujours 9 voitures (MR-73 en
-# 3 éléments de 3, Azur en rame fixe de 9), d'où km-train = km-voiture / 9.
-# ---------------------------------------------------------------------------
 
 METRO_LINES = ["Ligne verte", "Ligne orange", "Ligne jaune", "Ligne bleue"]
 MATERIEL = {"10": "Azur (MPM-10)", "73": "MR-73"}
@@ -485,7 +417,6 @@ def stm_num(s):
 def stm_csv_rows(raw, header_marker=None):
     text = raw.decode("utf-8-sig")
     if header_marker:
-        # Le CSV des incidents commence par une ligne de note avant l'en-tête.
         text = text[text.index(header_marker):]
     return csv.DictReader(io.StringIO(text), delimiter=";")
 
@@ -499,12 +430,12 @@ def build_metro_stm():
     record_source("metro-km", pkg_km["title"], "https://donnees.artm.quebec/catalogue/dataset/stm-kilometrage-realise-par-les-voitures-de-metro-de-la-stm")
     record_source("metro-incidents", pkg_inc["title"], "https://donnees.artm.quebec/catalogue/dataset/incidents-du-reseau-du-metro")
 
-    km_line_year = {}       # (ligne, année) -> km-voiture
-    km_mat_month = {}       # (matériel, "AAAA-MM") -> km-voiture
-    km_month = {}           # "AAAA-MM" -> km-voiture
-    km_compo_year = {}      # (composition, matériel, année) -> km-voiture
-    weekday_km = {}         # année -> km-voiture en jour de semaine
-    weekday_dates = {}      # année -> set(dates "Semaine")
+    km_line_year = {}
+    km_mat_month = {}
+    km_month = {}
+    km_compo_year = {}
+    weekday_km = {}
+    weekday_dates = {}
     for r in stm_csv_rows(km_raw):
         km = stm_num(r["Km voiture"])
         y, ym, ligne, mat = r["Année"], r["Année/mois"], r["Ligne"], r["Type matériel"]
@@ -523,7 +454,6 @@ def build_metro_stm():
     last_month = months[-1]
     years = sorted({ym[:4] for ym in months})
     full_years = [y for y in years if sum(1 for m in months if m.startswith(y)) == 12]
-    # Comparaison à période égale (janvier → dernier mois publié) pour l'année en cours.
     ytd_suffix = last_month[5:]
     km_ytd = {y: sum(v for m, v in km_month.items() if m.startswith(y) and m[5:] <= ytd_suffix) for y in years}
 
@@ -534,7 +464,6 @@ def build_metro_stm():
         if best:
             top_trains[y] = {"composition": best[0], "materiel": MATERIEL[best[1]], "km_train": round(best[2] / 9)}
 
-    # --- incidents ---
     incidents = list(stm_csv_rows(inc_raw, header_marker="Numero d'incident"))
     inc_last_month = max(r["Année civile/mois"] for r in incidents)
     inc_years = sorted({r["Année civile"] for r in incidents})
@@ -551,8 +480,6 @@ def build_metro_stm():
     evacuations = count(lambda r: r["Évacuation"] not in ("", "#"))
     urgences = count(lambda r: r["Urgence métro"] == "1")
 
-    # Pannes attribuées au matériel roulant, rapportées au km parcouru sur la
-    # même période (les incidents peuvent être publiés avec un décalage).
     pannes_par_mkm = {}
     for mat, label in MATERIEL.items():
         series = {}
@@ -564,7 +491,6 @@ def build_metro_stm():
                 series[y] = round(n / (km / 1e6), 2)
         pannes_par_mkm[label] = series
 
-    # Causes des incidents de 5 min et plus, sur les 3 dernières années complètes.
     cause_years = [y for y in inc_years if y < inc_last_month[:4]][-3:]
     causes = {}
     for r in incidents:
@@ -602,10 +528,6 @@ def build_metro_stm():
         "causes_5min_plus": {"annees": cause_years, "rows": [{"cause": c, "n": n} for c, n in causes_sorted]},
     })
 
-
-# ---------------------------------------------------------------------------
-# 9. REM — offre planifiée (GTFS)
-# ---------------------------------------------------------------------------
 
 def build_rem():
     import zipfile
@@ -652,10 +574,6 @@ def build_rem():
     })
 
 
-# ---------------------------------------------------------------------------
-# 10. Ventes de titres ARTM (quantités et montants nets, quotidiens)
-# ---------------------------------------------------------------------------
-
 def build_ventes_titres():
     log("Fetching ventes de titres...")
     pkg = ckan_package_show("ventes-et-remboursements-des-titres-de-l-artm")
@@ -663,7 +581,7 @@ def build_ventes_titres():
     record_source("ventes-titres", pkg["title"], "https://donnees.artm.quebec/catalogue/dataset/ventes-et-remboursements-des-titres-de-l-artm")
     rows = fetch_csv_rows(res["url"])
     last_date = max(r["DateTransaction"] for r in rows)
-    cutoff = last_date[5:]  # même période (1er janvier → dernier jour publié) chaque année
+    cutoff = last_date[5:]
     qte, montant = {}, {}
     for r in rows:
         d = r["DateTransaction"]
@@ -682,22 +600,12 @@ def build_ventes_titres():
     })
 
 
-# ---------------------------------------------------------------------------
-# 11. Compteurs vélo permanents (Eco-Compteur, Ville de Montréal)
-#
-# Fichiers annuels au pas de 15 minutes (~80 Mo chacun). Pour ne pas tout
-# retélécharger chaque semaine, les agrégats mensuels par compteur des années
-# terminées sont gardés dans data/compteurs_velo_cache.json ; seule l'année
-# en cours (et toute année absente du cache) est recalculée.
-# ---------------------------------------------------------------------------
-
 VELO_COMPTEUR_YEARS_FROM = 2019
-VELO_COMPTEUR_SKIP = {2020, 2021, 2022}  # années pandémiques : pas utiles aux comparaisons affichées
-VELO_MAX_VARIATION = 60  # % — au-delà, rupture probable (compteur déplacé, en panne, piste refaite)
+VELO_COMPTEUR_SKIP = {2020, 2021, 2022}
+VELO_MAX_VARIATION = 60
 
 
 def _compteurs_year(url):
-    """Agrège un fichier annuel en {compteur: {"mois": {MM: n}, "jours": {MM: nb jours avec données}, "record": [date, n]}}."""
     daily = {}
     for r in csv.DictReader(io.StringIO(http_get(url, timeout=300).decode("utf-8-sig"))):
         v = r.get("nb_passages")
@@ -748,11 +656,9 @@ def build_compteurs_velo():
     dernier_jour = max(c["dernier_jour"] for c in cache[cur].values())
     full_years = [y for y in years if y != cur or dernier_jour.endswith("12-31")]
     ref = full_years[-1]
-    # Dernier mois complet de l'année en cours (pour comparer à période égale).
     last_full_month = int(dernier_jour[5:7]) - (0 if dernier_jour[8:] == f"{calendar.monthrange(int(cur), int(dernier_jour[5:7]))[1]:02d}" else 1)
 
     def mois_complets(y, c, months):
-        """Vrai si le compteur a des données ≥ 90 % des jours de chacun des mois."""
         d = cache[y].get(c)
         return d is not None and all(d["jours"].get(f"{m:02d}", 0) >= 0.9 * calendar.monthrange(int(y), m)[1] for m in months)
 
@@ -807,10 +713,6 @@ def build_compteurs_velo():
     })
 
 
-# ---------------------------------------------------------------------------
-# main
-# ---------------------------------------------------------------------------
-
 def main():
     results = {}
     steps = [
@@ -842,7 +744,6 @@ def main():
 
     if errors:
         log(f"Completed with {len(errors)} error(s): {errors}")
-        # Don't fail the whole run for partial data — keep whatever succeeded.
     else:
         log("Completed successfully.")
 

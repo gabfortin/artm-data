@@ -1,21 +1,4 @@
 #!/usr/bin/env python3
-"""
-Calcule la part modale du transport collectif, de l'auto, de la marche et du
-transport actif (vélo + marche) par arrondissement de Montréal, 2018 vs 2023
-— même méthode que scripts/analyze_velo_secteurs.py (voir scripts/od_lib.py
-pour la logique partagée).
-
-Ne tourne pas dans le pipeline hebdomadaire (voir analyze_velo_secteurs.py
-pour les raisons) : à relancer à la main à la prochaine édition de l'enquête.
-
-Définition des groupes de modes (codes du dictionnaire ARTM) :
-  - Transport collectif : Transport en commun (20) + TC et autre mode (30)
-    — même regroupement que celui utilisé par l'ARTM dans ses propres
-    tableaux de parts modales ("TC et TC+autres").
-  - Auto : Auto-conducteur (10) + Auto-passager (11).
-  - Marche : Marche (14), seule.
-  - Actif : Vélo (13) + Marche (14).
-"""
 import json
 import sys
 from pathlib import Path

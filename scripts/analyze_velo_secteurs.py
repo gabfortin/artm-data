@@ -1,26 +1,4 @@
 #!/usr/bin/env python3
-"""
-Calcule la part modale du vélo par arrondissement de Montréal, 2018 vs 2023,
-à partir des matrices de déplacements (OD) de l'ARTM — ainsi que le secteur
-de pondération (intra-arrondissement) affichant la part vélo la plus élevée.
-
-Voir scripts/od_lib.py pour la logique partagée avec
-scripts/analyze_modes_secteurs.py (transport collectif, auto, marche, actif).
-
-Contrairement à scripts/update_data.py, ce script N'EST PAS exécuté chaque
-semaine : les enquêtes de mobilité ne paraissent que tous les ~5 ans, les
-fichiers sources pèsent ~13 Mo chacun et nécessitent openpyxl (dépendance non
-présente dans le pipeline hebdomadaire, stdlib-only). On le relance à la main
-quand l'ARTM publie une nouvelle édition de l'enquête métropolitaine.
-
-Les deux éditions utilisent le même découpage « secteurs de pondération
-SP23 » (l'ARTM a reharmonisé les données 2018 sur les limites 2023), ce qui
-rend la comparaison 2018->2023 par secteur authentiquement comparable.
-
-Sources :
-  PM23 (2023) : https://donnees.artm.quebec/catalogue/dataset/enquete-metropolitaine-2023-perspectives-mobilite
-  EOD18 (2018): https://donnees.artm.quebec/catalogue/dataset/enquete-origine-destination-2018
-"""
 import json
 import sys
 from pathlib import Path
